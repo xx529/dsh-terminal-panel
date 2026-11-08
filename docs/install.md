@@ -8,7 +8,7 @@
 
 | 项 | 要求 | 依据 |
 |---|---|---|
-| DSH 版本 | `>= 0.2.1-rc.2 < 0.3.0`（本机 0.2.1-rc.2） | 本文件与 `package.json` `engines.dsh` 一致；asar:`dsh/node_modules/@deepseek-ai/dsh/package.json` `[FACT]` |
+| DSH 版本 | `>= 0.2.1-rc.2 < 0.3.0`（本机 **0.2.2-rc.1**，2026-11-08 适配审计通过） | 本文件与 `package.json` `engines.dsh` 一致；asar:`dsh/node_modules/@deepseek-ai/dsh/package.json` `[FACT]`；0.2.2 审计见 [`docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md`](research/terminal-panel-dsh-022-adaptation-2026-11-08.md) |
 | Node | `^22.19.0 \|\| >=24.0.0`（本机 v22.22.2） | `package.json` `engines.node`；scout §7 `[FACT]` |
 | profile | 桌面版 profile 名 `desktop`（`~/.dsh/profiles/desktop`），`patchReload: "live"` | `~/.dsh/profiles/desktop/package.json`；scout §1.3 `[FACT]` |
 | 代码就位 | `lib/index.js`（T3）与 `lib/client.js`（T4）必须已落地；缺任一则激活失败 | `package.json` `exports` `[INF]` |

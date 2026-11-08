@@ -132,7 +132,8 @@ node tests/e2e/smoke.mjs   # 端到端冒烟（独立脚本，exit 0）
 |---|---|
 | [`docs/design/ui-spec.md`](docs/design/ui-spec.md) | v10.2 设计规格（验收基线，A–F 六板 + 可验收条目 A1–A44） |
 | [`docs/architecture/contract.md`](docs/architecture/contract.md) | **唯一契约来源（v12，含微版本 v12.2）**：集成/传输/数据模型/状态机/预算/冻结表/会话隔离/展示字段/动画/裁决 |
-| [`docs/research/dsh-plugin-apis.md`](docs/research/dsh-plugin-apis.md) | scout T1 平台取证（FACT/INF/ASSUMPTION 事实来源） |
+| [`docs/research/dsh-plugin-apis.md`](docs/research/dsh-plugin-apis.md) | scout T1 平台取证（FACT/INF/ASSUMPTION 事实来源，基线 0.2.1-rc.2） |
+| [`docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md`](docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md) | DSH `0.2.2-rc.1` 适配审计（真机 boot + CDP + 平台 diff；结论：无需代码改动） |
 | [`docs/research/terminal-panel-followup-2026-10-26.md`](docs/research/terminal-panel-followup-2026-10-26.md) | v7 真机缺陷取证（terminal 可见性/agent 解析/composer 方案；若文件存在） |
 | [`docs/testing/acceptance-matrix.md`](docs/testing/acceptance-matrix.md) | 验收矩阵（ui-spec ↔ 用例） |
 | [`docs/testing/report.md`](docs/testing/report.md) | 测试报告（T5 基线 236；最新数字以 tester 报告为准） |
@@ -161,6 +162,7 @@ node tests/e2e/smoke.mjs   # 端到端冒烟（独立脚本，exit 0）
 
 ## 9. 验收基线
 
+- **DSH 0.2.2-rc.1 适配审计（2026-11-08）**：**无需运行时代码改动**。0.2.2 开发者破坏性变更（agent/request 路由、tools.resolve/executable、tools.mode→executor 拆分、session-projection 异步、PTC birpc 等 14 项）本插件均未使用；Host 半端在 0.2.2-rc.1 真机 boot 下路由/`panel.hello`/`panel.poll` 正常（真实升级后 App 返回 401 JSON），Client 半端 boot entry/bundle 200 且 `apply` 实测执行（CDP 无 error、样式已注入）；`dsh-host-webserver`/`client-connection`/`client-ui-slots`/`renderer`/`shell`/`terminal`/`jobs`/`subagent`/`tool-terminal` 等接口新旧 diff 同签名。证据：[`docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md`](docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md)。
 - **代码侧已交付**：`400 tests / 400 pass / 0 fail / 0 skip / 0 todo`；`smoke 91/91`；`npm run verify` exit 0（实测，2026-10-27）。
 - **v10.1（ui-spec 微）**：浮层 fixed 定位（会话范围下拉完整可见/视口夹取/Esc；A42）——代码侧已修（T74），真机复验待做。
 - **v10.2（ui-spec 微）**：移除动画 ghost 绝对浮层 + 单次 FLIP（A43/A44）——代码侧已修（T86），真机复验待做；契约微记录 v12.2，§6.10 已更新、v10 占位 ghost 语义作废。

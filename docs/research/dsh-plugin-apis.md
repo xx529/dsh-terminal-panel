@@ -4,6 +4,8 @@
 > 取证对象：本机安装的 DSH Desktop `0.2.1-rc.2`（`/Applications/DeepSeek Harness.app/Contents/Resources/app.asar`）+ 当前 profile `desktop`（`~/.dsh/profiles/desktop`）。
 > 标注口径：**Fact** = 有可定位证据（asar 内路径/行号、README 小节、live inspect 返回）；**Inference** = 由 Fact 推导，写明依据；**Assumption** = 未证实，写清验证方式。
 > 取证日期：2026-10-26。
+>
+> **后续版本**：DSH `0.2.2-rc.1` 适配审计见 [`terminal-panel-dsh-022-adaptation-2026-11-08.md`](terminal-panel-dsh-022-adaptation-2026-11-08.md)（结论：本插件所用接口同签名，无需代码改动）。
 
 ---
 
