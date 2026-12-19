@@ -8,7 +8,7 @@
 
 | 项 | 要求 | 依据 |
 |---|---|---|
-| DSH 版本 | `>= 0.2.1-rc.2 < 0.3.0`（本机 **0.2.2-rc.1**，2026-11-08 适配审计通过） | 本文件与 `package.json` `engines.dsh` 一致；asar:`dsh/node_modules/@deepseek-ai/dsh/package.json` `[FACT]`；0.2.2 审计见 [`docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md`](research/terminal-panel-dsh-022-adaptation-2026-11-08.md) |
+| DSH 版本 | `>= 0.2.1-rc.2 < 0.4.0`（本机 **0.2.2-rc.3**；**已在 DSH 0.3.0-rc.3 隔离 profile 实机验证通过（2026-12-19）**：终端页签渲染、未认证 401、owner `panel.hello` 200；最小 web profile 无 `terminals` 服务，持久终端采集未覆盖） | 本文件与 `package.json` `engines.dsh` 一致；0.2.2 审计见 [`docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md`](research/terminal-panel-dsh-022-adaptation-2026-11-08.md)，0.3.0-rc.3 适配与隔离实机验证见 [`docs/research/terminal-panel-dsh-030-rc3-adaptation-2026-12-19.md`](research/terminal-panel-dsh-030-rc3-adaptation-2026-12-19.md)（统一隔离验证报告：`/Users/lzx/Documents/research/2026-12-19-DSH-0.3.0-rc3-8插件隔离验证/report.md`） |
 | Node | `^22.19.0 \|\| >=24.0.0`（本机 v22.22.2） | `package.json` `engines.node`；scout §7 `[FACT]` |
 | profile | 桌面版 profile 名 `desktop`（`~/.dsh/profiles/desktop`），`patchReload: "live"` | `~/.dsh/profiles/desktop/package.json`；scout §1.3 `[FACT]` |
 | 代码就位 | `lib/index.js`（T3）与 `lib/client.js`（T4）必须已落地；缺任一则激活失败 | `package.json` `exports` `[INF]` |
@@ -221,7 +221,8 @@ spec 依据：`docs/research/terminal-panel-github-install-2026-10-27.md`（scou
 | 请求 | 响应 | 含义 |
 |---|---|---|
 | `POST /terminal-panel/rpc`（**无 cookie**） | **405，空 body** | 路由**未注册**（Host 半端没挂上：装配失败 / default export / apply 返回对象 / 未重启加载新代码） |
-| `POST /terminal-panel/rpc`（**无 cookie**） | **401 JSON** `{"ok":false,"error":{"code":"unauthorized",…}}` | 路由**已存在**，只是被 `connection` 认证栅栏拒绝（不是失败信号） |
+| `POST /terminal-panel/rpc`（**无 cookie**，0.2.x） | **401 JSON** `{"ok":false,"error":{"code":"unauthorized",…}}` | 路由**已存在**，只是被 `connection.requestRejection` 认证栅栏拒绝（不是失败信号） |
+| `POST /terminal-panel/rpc`（**无 cookie**，0.3.0+） | **401** 纯文本 `unauthorized`（`Cache-Control: no-store`） | 路由**已存在**；`connection.requestRejection` 在 0.3.0 移除，改由 WebServer `auth:'required'` 准入拒绝（与宿主 `/api` 行为一致，不是失败信号） |
 | `POST /api/*`（无 cookie） | **401** 纯文本 `unauthorized` | 与插件无关，是宿主 `/api` 网关行为 |
 | `GET /任意缺失路径` | 404 | 静态资源对照 |
 

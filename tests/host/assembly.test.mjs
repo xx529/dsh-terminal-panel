@@ -43,11 +43,11 @@ async function applyHost(services = baseServices(), config = {}) {
   return fake
 }
 
-async function callRoute(route, { method = 'POST', headers = {}, body = '' } = {}) {
+async function callRoute(route, { method = 'POST', headers = {}, body = '', peer } = {}) {
   const req = makeReq({ method, headers, body })
   const res = makeRes()
   const delay = new Promise((resolve) => setTimeout(resolve, 2000))
-  await Promise.race([Promise.resolve(route.handler(req, res)), delay])
+  await Promise.race([Promise.resolve(route.handler(req, res, peer)), delay])
   // handler 可能同步 end；等 end 或超时
   await Promise.race([res.done, delay])
   return {
@@ -186,6 +186,35 @@ test('认证栅栏: requestRejection 命中时不得继续处理方法（§10）
   const r = await callRoute(route, { body: helloBody() })
   const rejected = r.status >= 400 || r.json?.ok !== true
   assert.ok(rejected, `认证拒绝时不得返回成功响应，实际 status=${r.status} body=${r.body.slice(0, 120)}`)
+  await fake.dispose()
+})
+
+test('认证栅栏: DSH 0.3.0+ 无 requestRejection 时依赖 WebServer auth:required + owner Peer（0.3.0-rc.3）', { skip }, async () => {
+  // 0.3.0-rc.3 的 connection 服务移除了 requestRejection，WebServer 路由默认/显式 required
+  // 并在准入后把 Peer 作为第三参传给 handler；插件须只接受 owner Peer。
+  const fake = await applyHost(baseServices({ connection: {} }))
+  const route = fake.routeOf('/terminal-panel/rpc')
+  assert.equal(route.auth, 'required', '路由必须显式声明 auth: required')
+
+  const allowed = await callRoute(route, {
+    body: helloBody(),
+    peer: { principal: { kind: 'owner' } },
+  })
+  assert.equal(allowed.status, 200, `owner Peer 应放行，实际 ${allowed.status}`)
+  assert.equal(allowed.json?.ok, true)
+
+  const noPeer = await callRoute(route, { body: helloBody() })
+  assert.equal(noPeer.status, 401, `缺少准入 Peer 应拒绝，实际 ${noPeer.status}`)
+  assert.equal(noPeer.json?.ok, false)
+  assert.equal(noPeer.json?.error?.code, 'unauthorized')
+
+  const nonOwner = await callRoute(route, {
+    body: helloBody(),
+    peer: { principal: { kind: 'remote-share' } },
+  })
+  assert.equal(nonOwner.status, 403, `非 owner Peer 应拒绝，实际 ${nonOwner.status}`)
+  assert.equal(nonOwner.json?.ok, false)
+  assert.equal(nonOwner.json?.error?.code, 'forbidden')
   await fake.dispose()
 })
 

@@ -43,6 +43,7 @@
 | v12 | 2026-10-26 | **展示字段增量（additive；触发方=真机反馈/Lead 裁决）**：新增 `Run.description?`（仅 bash/job；来源 `tools/execute` 的 `exec.arguments.description`，**trim+空白折叠+单行+≤200 字符（代码点，UTF-8 安全）**，空/非字符串→缺省；计入 Tier2 帧体积，超长走 meta 截断并置 `metaTruncated`）与 `Run.agent.roleName`（根会话=`lead`、teammate/subagent=会话树 displayName、unknown=`—`；`agent.name`/`agent.role` 保留）；UI 卡片标题优先级 **description → 命令首行**（完整命令仍在输入块/`title` 悬浮），AgentChip 主标签=roleName、会话 chip 仍用 `agent.name`，搜索覆盖 description+roleName；§11.2 **保持 53 键**（`runTitle` 为内部函数未导出）；ui-spec 升 v10（A39–A41）。 |
 | v12.1 | 2026-10-26 | **（微）浮层 fixed 定位（纯展示层）**：工具栏「会话范围」下拉/行菜单等浮层统一 `position:fixed`（脱离父容器 `overflow:hidden`）、按锚点 rect 定位 + 视口内夹取 + `max-height` + Esc/外部点击关闭 + 滚动/resize 跟随；**无协议/数据变更，冻结表 53 键不变**；ui-spec v10.1（A42）。 | **v12.2（微）**：移除动画改为 **ghost 绝对浮层 + 单次 FLIP**（ghost 不占 grid 槽位；180ms 浮层移除不触发二次重排；在飞 computed transform 合并；同帧 ≤8 淡出、>8 直接移除）；纯展示层，协议/数据模型不变，§11.2 **53 键不变**；ui-spec v10.2（A43/A44）。
 | v12.2 | 2026-10-27 | **（微）移除动画 = ghost 绝对浮层 + 单次 FLIP（纯展示层）**：ghost 改 `position:absolute` 浮层（不占 grid 槽位，`pointer-events:none`/`z-index:5`/`aria-hidden`，180ms fade+scale）；一次移除只发生一次布局变化 → 一次 FLIP 200ms；180ms 后移除浮层不改布局、不再 arm/清 transform；FLIP 用 offset 布局坐标，在飞动画用 computed transform 合并；同帧 ≤8 张淡出、>8 直接移除；reduced-motion 瞬时。**作废 v10「ghost 占槽位 + signature 含 exitingKey + 两次重排」**；协议/数据模型不变，§11.2 53 键不变；ui-spec v10.2（A43/A44）。 |
+| v12.3 | 2026-12-19 | **DSH 0.3.0-rc.3 适配（非协议变更）**：`engines.dsh` 放宽为 `>=0.2.1-rc.2 <0.4.0`（覆盖 0.3.0-rc.3 与 0.3.0 正式版，保留原下界）；Host 认证栅栏适配 0.3.0：`connection.requestRejection` 已移除 → 路由显式 `auth:'required'`，消费 WebServer 传入的准入 Peer 并要求 `principal.kind==='owner'`（非 owner 403、缺失 401）；0.2.x 保留 `requestRejection` 回退。§4.1 认证行、§2.3 F24/F30/F32、§3.2 H2 验证表与 §10 同步；客户端/协议/数据模型不变，§11 冻结表不变。**已在 DSH 0.3.0-rc.3 隔离 profile 实机验证通过（2026-12-19，统一隔离验证第 2 轮：终端页签渲染、未认证 401、owner `panel.hello` 200）**。 |
 
 **v2 对 v1 的事实核对结果**：§2 每张表带「scout 复核」列，逐条标 `已核对` / `修正` / `新增` / `无变化`。凡 v1 写错的地方（`host.call`、`styles.insert`、前台 bash 实时输出、`terminals.read` 字节游标、`immediately` 语义）均已在正文改正，不再保留 v1 表述。
 
@@ -110,7 +111,8 @@
 | 状态 | 响应 | 含义 |
 |---|---|---|
 | 修复前 | **405，空 body** | 路由未注册（尽管 Plugin Manager 行 active）→ 即 H2a/H2b 故障表现 |
-| 修复后 | **401** `{"ok":false,"error":{"code":"unauthorized","message":"request rejected by the host connection fence"}}` | 路由已存在，被 `connection` 认证栅栏拒绝（**不是** 405） |
+| 修复后（0.2.x） | **401** `{"ok":false,"error":{"code":"unauthorized","message":"request rejected by the host connection fence"}}` | 路由已存在，被 `connection.requestRejection` 认证栅栏拒绝（**不是** 405） |
+| 0.3.0-rc.3 无 cookie | **401** 纯文本 `unauthorized` | 路由已存在；0.3.0 移除 `requestRejection`，由 WebServer `auth:'required'` 准入拒绝（见 v12.3） |
 | 隔离复现（cordis 4.0.5） | `TypeError: Invalid effect` + `route registered:false` | 确认 `apply` 返回对象是 H2b 的直接根因 |
 
 代码位置与修复：`lib/index.js`（H2 修复 commit `32bbaf4`；H2b 修复 commit `d51ea5f`），入口注释已写明上述契约。发布前自检见 §13.5；安装侧验证方式见 `docs/install.md` §3.1 V5。
@@ -385,7 +387,7 @@ running ──终态──► linger（3s 滞留：倒计时 + 「收起」按�
 | F21 | 事件 `tools/execute` 是 **waterfall**：`(exec: ToolDispatchExecution, next) => Promise<ToolExecutionResult>`；`exec.agent` **可选**；无标签监听器（Host 根 ctx 注册）能收到**所有 agent** 的调用；监听器必须 `return await next()`，只允许改 `exec.signal` | `[FACT]` live inspect `Event(tools/execute)`；asar:`dsh-scope/README.zh.md:42,75`；scout §4.1 | 已核对（补 exec.agent 可选、必须 next） |
 | F22 | 事件 `tools/post-execute` 是 **waterfall**：`(exec: ToolExecution, result: Readonly<ToolExecutionResult>, next) => Promise<PostToolDecision>`，必须 `next()` 接受原结果；`tools/result` 是 **emit**：`(exec, result: Readonly<ToolExecutionResult>) => undefined`，`result` 是 deep-frozen 的 **lossless JSON final outcome**，listener 失败被隔离，按 `exec.agent` 分派 → **终态输出来源优先用 `tools/result`**（不需要 next，不会污染工具链） | `[FACT]` live inspect `Event(tools/post-execute)`、`Event(tools/result)`；scout §10.2 | 新增 |
 | F23 | `ShellExecution` 拿不到时，前台 bash 的终态文本只能来自 `ToolExecutionResult.content`（`ContentBlock[]`，取 `type:'text'`）或 `value`（`JsonValue`）；工具结果不一定含完整输出，需截断保护 | `[INF]` 依据 F22 的 `ToolExecutionResult` 类型 + `ToolFailure{message,info}` | 新增 |
-| F24 | Host `ctx.connection`：`rpc.handle(channel,handler)`、`fetch.register(route)`、`requestRejection(request)`、`admit(request)`；`webServer.register({kind:'exact'\|'prefix', path, handler})`、`registerUpgrade`、`tapIndex` | `[FACT]` live inspect `Service(connection/webServer)`；asar:`dsh-client-connection/lib/index.js` | 已核对无变化 |
+| F24 | Host `ctx.connection`：`rpc.handle(channel,handler)`、`fetch.register(route)`、`admit(request)`；**0.2.x** 另有 `requestRejection(request)`，**0.3.0-rc.3 已移除**；`webServer.register({kind:'exact'\|'prefix', path, handler, auth?})`（0.3.0 起 `auth` 默认 `required`，handler 第三参收准入 Peer）、`registerUpgrade`、`tapIndex` | `[FACT]` live inspect/asar 0.2.x；`@deepseek-ai/dsh-client-connection@0.3.0-rc.3` `src/rpc-host.ts`（仅 `admit`）、`@deepseek-ai/dsh-host-webserver@0.3.0-rc.3` `src/index.ts`；见 `docs/research/terminal-panel-dsh-030-rc3-adaptation-2026-12-19.md` | **v12.3 修正**：0.3.0 移除 `requestRejection` |
 
 ### 2.4 `conversation.view` slot（scout 逐行核对源码）
 
@@ -401,9 +403,9 @@ running ──终态──► linger（3s 滞留：倒计时 + 「收起」按�
 
 | # | 事实 | 证据 | scout 复核 |
 |---|---|---|---|
-| F30 | **exact HTTP 路由 + 同源 fetch 是三方包的正规做法**（两个同机先例）：①`@local/dsh-popout-window`：Host `ctx.webServer.register({kind:'exact',path:'/popout/open'})` + `ctx.connection.requestRejection({headers})`；Client `fetch('popout/open', {method:'POST'})`；②`dsh-global-rules`：`ctx.connection.fetch.register({path:'/api/…', methods, requestBody:'buffered', fetch})` + 前端 `fetch('/api/…')` | `[FACT]` `~/.dsh/profiles/desktop/node_modules/@local/dsh-popout-window/index.js:355-393`、`client.js:139`；`dsh-global-rules/lib/index.js:114-123`；scout §2.4 | 已核对（v1 选择成立） |
+| F30 | **exact HTTP 路由 + 同源 fetch 是三方包的正规做法**（两个同机先例）：①`@local/dsh-popout-window`：Host `ctx.webServer.register({kind:'exact',path:'/popout/open'})` + `ctx.connection.requestRejection({headers})`；Client `fetch('popout/open', {method:'POST'})`；②`dsh-global-rules`：`ctx.connection.fetch.register({path:'/api/…', methods, requestBody:'buffered', fetch})` + 前端 `fetch('/api/…')` | `[FACT]` `~/.dsh/profiles/desktop/node_modules/@local/dsh-popout-window/index.js:355-393`、`client.js:139`；`dsh-global-rules/lib/index.js:114-123`；scout §2.4 | 已核对（v1 选择成立）；**v12.3 注意**：0.3.0-rc.3 移除了 `requestRejection`，先例①的栅栏写法需迁到 `auth:'required'` + owner Peer |
 | F31 | **备选通道 A**：`ctx.connection.rpc.handle('/terminal-panel', handler)`，Client `ctx.connection.rpc.call('/terminal-panel', endpoint, payload, signal)` → `{ok:true,value}\|{ok:false,error:{code,message,details}}`；信封 `{type:'client-request',rpcId,method,payload}`/`{type:'server-response',rpcId,result}`；channel 正则 `/^\/[A-Za-z0-9._~-]+$/` 且 ≠`/api`；只 POST+JSON；handler 抛异常 → HTTP 500 纯文本；**unary 无流式** | `[FACT]` scout §2.3；asar:`dsh-client-connection/lib/index.js:727,855-950`、`lib/client.browser.js:1232-1310` | 新增（本契约**不采用**，理由见 §4.1） |
-| F32 | `ctx.connection.rpc` 自动过 Host/Origin 栅栏与浏览器 cookie 认证并带 rpcId；我们的自建 exact 路由要自己复刻 `requestRejection`，且没有 rpcId（用自生成 `reqId` 做日志关联即可） | `[FACT]` F30/F31 对比 | 新增 |
+| F32 | `ctx.connection.rpc` 自动过 Host/Origin 栅栏与浏览器 cookie 认证并带 rpcId；自建 exact 路由没有 rpcId（用自生成 `reqId` 做日志关联即可）。**v12.3**：0.2.x 认证走 `connection.requestRejection({headers})`；0.3.0+ 走 WebServer `auth:'required'` 准入 + handler 校验传入 Peer 的 `principal.kind==='owner'` | `[FACT]` F30/F31 对比 + 0.3.0-rc.3 源码 | 新增（v12.3 补 0.3.0 路径） |
 | F33 | 宿主对 unary 频率**未发现显式限流**（`maxRequestBodyBytes` 只限请求体；响应无明确上限）→ 轮询 250ms 安全，但应自适应降频并自限响应 ≤256 KiB | `[INF]` scout §2.5 + §11.14 | 新增 |
 
 ---
@@ -517,7 +519,7 @@ Host 启动
 | 方法 | 仅 `POST`；其它 → `405`，头 `Allow: POST` |
 | 请求头 | `content-type: application/json`（否则 `415`） |
 | 请求体 | `{ "reqId": string, "method": string, "params"?: object }`，上限 **4 KiB**（超限 `413`）；`reqId` 用于日志关联（自建路由没有宿主 rpcId，F32） |
-| 认证 | `ctx.connection.requestRejection({ headers: req.headers })`；401/403 原样返回，响应体 `{ok:false,error:{code:'unauthorized'\|'forbidden',…}}` |
+| 认证 | **0.2.x**：`ctx.connection.requestRejection({ headers: req.headers })`；**0.3.0+**：`webServer.register({..., auth:'required'})` 先准入，handler 校验第三参 `peer.principal.kind==='owner'`（缺失 401 / 非 owner 403）。handler 内 401/403 响应体 `{ok:false,error:{code:'unauthorized'\|'forbidden',…}}`；0.3.0+ 未准入请求由 WebServer 直接返回 401 纯文本 `unauthorized`（客户端按状态码处理） |
 | 响应 | `200 { ok:true, value }` 或 `200 { ok:false, error:{ code, message, details? } }`；handler 内部异常必须自己 catch 后返回 `internal`（**不要外抛**，外抛变 HTTP 500 纯文本，F31 同理） |
 | 缓存 | `cache-control: no-store` |
 | 连接 | Client `AbortController` 5s 超时；单飞（同一时刻最多 1 个在途请求） |
@@ -1142,7 +1144,7 @@ running ──终态──► linger ──(3s 到期 | 点「收起」)──�
 ## 10. 安全、权限与隐私
 
 - 路由只接受 POST JSON，4 KiB 上限；入参白名单校验（sessionId/runId 为字符串 ≤200 字符）。
-- 授权两层：① `connection.requestRejection` 认证；② 各服务 owner 围栏（jobs 的 `caller` = 目标 sessionId；terminals 的 `owner` = 该会话 Agent）。
+- 授权两层：① 认证栅栏（0.2.x `connection.requestRejection`；0.3.0+ WebServer `auth:'required'` + owner Peer）；② 各服务 owner 围栏（jobs 的 `caller` = 目标 sessionId；terminals 的 `owner` = 该会话 Agent）。
 - **跨会话聚合在服务语义上是允许的**（jobs 服务描述「authorization — not secrecy — is the boundary」；`readAt/list` 的 caller 是围栏不是身份）`[FACT]` F16；但**本机未实测跨 session 读**（scout U6）→ backend 冒烟必须用真实子会话跑一次 `jobs.list(childSessionId)` 与 `terminals.read(childAgent,…)`，失败则降级该来源并在 `availability` 记原因。
 - 只读保证：不调用 `terminals.startSend`/`signal`；不写 session；不注入键盘。
 - 唯一写操作 = 用户点「停止」（`jobs.kill` / `terminals.kill` / tee 成功时的 `ShellProcess.kill`），与模型工具 kill 语义区分。

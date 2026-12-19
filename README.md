@@ -5,16 +5,18 @@
 >
 > 仓库：<https://github.com/xx529/dsh-terminal-panel>
 
-**状态：v0.1.0 已由用户确认真机验收通过（2026-10-26，v12 / `fbe8586` / tag `v0.1.0`）；当前发布 `v0.1.1`（tag → `9f3fed1`，含下拉 fixed 修复）** — 用户在真实 DSH 环境**口头确认整体可用，未逐条提供截图 / Console / Network 证据**；ui-spec A1–A44 的逐条 manual 证据仍缺（对外宣称前需补证）。门禁：**400 tests / 400 pass / 0 fail / 0 skip / 0 todo；smoke 91/91；`npm run verify` exit 0**。
+**状态：v0.1.0 已由用户确认真机验收通过（2026-10-26，v12 / `fbe8586` / tag `v0.1.0`）；当前发布 `v0.1.1`（tag → `9f3fed1`，含下拉 fixed 修复）** — 用户在真实 DSH 环境**口头确认整体可用，未逐条提供截图 / Console / Network 证据**；ui-spec A1–A44 的逐条 manual 证据仍缺（对外宣称前需补证）。门禁：**401 tests / 401 pass / 0 fail / 0 skip / 0 todo；smoke 91/91；`npm run verify` exit 0**。
 >
 > 仓库：<https://github.com/xx529/dsh-terminal-panel> · Tags：[`v0.1.0`](https://github.com/xx529/dsh-terminal-panel/releases/tag/v0.1.0) / [`v0.1.1`](https://github.com/xx529/dsh-terminal-panel/releases/tag/v0.1.1)（当前发布） · 安装/回滚：[`docs/install.md`](docs/install.md)
 >
 > **DSH 0.2.2-rc.1 适配（2026-11-08）**：无需运行时代码改动。0.2.2 的 14 项开发者破坏性变更本插件均未使用；Host 半端在 0.2.2-rc.1 真机 boot 下路由/`panel.hello`/`panel.poll` 正常（真实升级后 App 路由返回 401 JSON），Client 半端 bundle 200 且 `apply` 实测执行；平台接口新旧 diff 同签名。证据：[`docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md`](docs/research/terminal-panel-dsh-022-adaptation-2026-11-08.md)。
+>
+> **DSH 0.3.0-rc.3 适配（2026-12-19）**：`engines.dsh` 放宽为 `>=0.2.1-rc.2 <0.4.0`；Host 认证栅栏迁移为 WebServer `auth:'required'` + owner Peer 校验（0.2.x 保留 `requestRejection` 回退）。**已在 DSH 0.3.0-rc.3 隔离 profile 实机验证通过（2026-12-19，统一隔离验证第 2 轮）**：8 插件同 profile、无版本豁免；「终端」页签与 `tp-root` 正常渲染、无控制台错误，未认证 `POST /terminal-panel/rpc` 返回 401 `unauthorized`，owner cookie 的 `panel.hello` 返回 200。验证范围限制：最小 web profile 未挂 `terminals` 服务（`terminals: missing-service`），持久终端采集未覆盖；UI 仅验证页签/空态渲染，未构造真实 bash/job/terminal 活动数据集，未覆盖桌面窗口/暗色/多窗口。证据：[`docs/research/terminal-panel-dsh-030-rc3-adaptation-2026-12-19.md`](docs/research/terminal-panel-dsh-030-rc3-adaptation-2026-12-19.md)（统一隔离验证报告：`/Users/lzx/Documents/research/2026-12-19-DSH-0.3.0-rc3-8插件隔离验证/report.md`）。
 
 | 门 | 结果 | 命令 |
 |---|---|---|
 | 语法自检 | 通过 | `npm run check` |
-| 单测 | **400 tests / 400 pass / 0 fail / 0 skip / 0 todo**（`node:test` 零依赖；以 tester T69 最终报告为准） | `npm test` |
+| 单测 | **401 tests / 401 pass / 0 fail / 0 skip / 0 todo**（`node:test` 零依赖；含 DSH 0.3.0-rc.3 鉴权回归） | `npm test` |
 | Host mock 冒烟 | **PASS — 91/91 checks passed**，exit 0 | `npm run smoke` |
 | 一键全验 | check → test → smoke，**exit 0** | `npm run verify` |
 | 契约 | **v12**（展示字段：description/roleName + P0 会话隔离） | [`docs/architecture/contract.md`](docs/architecture/contract.md) |
