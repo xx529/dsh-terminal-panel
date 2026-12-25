@@ -1,13 +1,13 @@
 {
   "name": "dsh-terminal-panel",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "private": true,
   "type": "module",
   "description": "终端：聚合当前会话、子代理与 Agent Team 队友的 bash / 后台任务 / 持久终端实时输出（只读观看）。",
   "license": "MIT",
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.2.1-rc.2 <0.4.0"
+    "dsh": ">=0.2.1-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0"
   },
   "main": "lib/index.js",
   "exports": {
